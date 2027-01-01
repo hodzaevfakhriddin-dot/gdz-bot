@@ -10,7 +10,11 @@ from aiogram.filters import Command
 
 BOT_TOKEN = "9159602437:AAH411PGBmppj_8heHvy_Ik86e312AxwbQo"
 OPENROUTER_KEY = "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"
+PAYME_TOKEN = "371317599:TEST:1798802162203"
 ADMIN_ID = 8851105473
+
+# Цена за 10 решений в сумах (5 000 сум)
+PRICE_UZS = 5000
 
 bot = Bot(token=BOT_TOKEN)
 dp = Dispatcher()
@@ -45,7 +49,7 @@ async def cmd_start(message: Message):
     credits, model = get_user(uid)
     
     kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="Купить 10 решений (50 ⭐)", callback_data="buy_10")],
+        [InlineKeyboardButton(text=f"Купить 10 решений ({PRICE_UZS:,} сум)".replace(",", " "), callback_data="buy_10")],
         [InlineKeyboardButton(text="Выбрать нейросеть 🤖", callback_data="choose_model")]
     ])
     
@@ -59,7 +63,7 @@ async def cmd_start(message: Message):
         await message.answer(
             f"👋 Привет! Я ИИ-решебник контрольных и ДЗ.\n"
             f"Твой баланс: **{credits} решений**.\n\n"
-            f"Отправь фото задания или пополни баланс:",
+            f"Отправь фото задания или пополни баланс картой Uzcard/Humo:",
             reply_markup=kb, parse_mode="Markdown"
         )
 
@@ -89,11 +93,11 @@ async def save_model(callback: CallbackQuery):
 async def send_invoice(callback: CallbackQuery):
     await callback.message.answer_invoice(
         title="Пакет на 10 решений",
-        description="Распознавание фото и пошаговое решение задач",
+        description="Распознавание фото и пошаговое решение задач по всем предметам",
         payload="pack_10",
-        provider_token="",
-        currency="XTR",
-        prices=[LabeledPrice(label="10 решений", amount=50)]
+        provider_token=PAYME_TOKEN,
+        currency="UZS",
+        prices=[LabeledPrice(label="10 решений", amount=PRICE_UZS * 100)]
     )
     await callback.answer()
 
@@ -106,7 +110,7 @@ async def success_payment(message: Message):
     uid = message.from_user.id
     add_credits(uid, 10)
     credits, _ = get_user(uid)
-    await message.answer(f"🎉 Оплата прошла! Ваш баланс: **{credits} решений**.", parse_mode="Markdown")
+    await message.answer(f"🎉 Оплата прошла успешно! Ваш баланс: **{credits} решений**.", parse_mode="Markdown")
 
 async def ask_openrouter(uid, content_list):
     _, model = get_user(uid)
@@ -129,7 +133,7 @@ async def handle_photo(message: Message):
     credits, _ = get_user(uid)
     if uid != ADMIN_ID:
         if credits <= 0:
-            await message.answer("❌ У вас закончились решения. Нажмите /start, чтобы купить пакет за Telegram Stars.")
+            await message.answer("❌ У вас закончились решения. Нажмите /start, чтобы купить пакет через Payme.")
             return
         add_credits(uid, -1)
 
@@ -154,7 +158,7 @@ async def handle_text(message: Message):
     credits, _ = get_user(uid)
     if uid != ADMIN_ID:
         if credits <= 0:
-            await message.answer("❌ У вас закончились решения. Нажмите /start, чтобы купить пакет.")
+            await message.answer("❌ У вас закончились решения. Нажмите /start, чтобы купить пакет через Payme.")
             return
         add_credits(uid, -1)
 
